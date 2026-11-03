@@ -160,9 +160,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('chat')->group(function () {
         Route::post('/heartbeat', [ChatController::class, 'heartbeat']);
         Route::get('/conversations', [ChatController::class, 'conversations']);
-        Route::get('/doctors/{doctor}/messages', [ChatController::class, 'messages']);
-        Route::post('/doctors/{doctor}/messages', [ChatController::class, 'send'])->middleware('throttle:30,1');
-        Route::post('/doctors/{doctor}/read', [ChatController::class, 'markRead']);
+        // Atendente ↔ médico
+        Route::get('/doctors/{doctor}/messages', [ChatController::class, 'messagesWithDoctor']);
+        Route::post('/doctors/{doctor}/messages', [ChatController::class, 'sendToDoctor'])->middleware('throttle:30,1');
+        Route::post('/doctors/{doctor}/read', [ChatController::class, 'readDoctor']);
+        // Médico ↔ atendente
+        Route::get('/attendants/{employee}/messages', [ChatController::class, 'messagesWithAttendant']);
+        Route::post('/attendants/{employee}/messages', [ChatController::class, 'sendToAttendant'])->middleware('throttle:30,1');
+        Route::post('/attendants/{employee}/read', [ChatController::class, 'readAttendant']);
     });
 
     Route::get('/unavailable-times', [BlockedTimeController::class, 'index']);

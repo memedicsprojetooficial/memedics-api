@@ -241,16 +241,21 @@ motivo da falha).
 
 ## Chat médico ↔ recepção
 
-O médico conversa com a **recepção da unidade dele** (a unidade do cadastro do médico): qualquer
-atendente online daquela unidade vê e responde. O botão do chat fica no canto inferior direito
-do painel ("Recepção" para o médico, "Chat" para o atendente).
+Cada conversa é **particular, entre um médico e um atendente**: ninguém mais a vê, nem os
+outros atendentes da mesma unidade. O botão do chat fica no canto inferior direito do painel
+("Recepção" para o médico, "Chat" para o atendente).
 
+- **Quem fala com quem:** o médico vê os atendentes da **unidade do cadastro dele** (tela
+  Médicos) e escolhe com quem conversar. O atendente vê os médicos das unidades marcadas no
+  cadastro dele. Se o médico está online e não aparece para o atendente, confira se a unidade
+  do médico é uma das unidades do atendente.
 - **Unidade do atendente:** em **Funcionários → editar**, marque as unidades em que ele atende.
   Pode marcar duas para cobrir uma falta. Atendente sem unidade não vê o chat.
+- **Na lista** aparece quem está online ou conversou com você nos últimos 7 dias.
 - **Online = painel aberto.** O painel avisa a API a cada 25 s; sem aviso por 60 s, a pessoa
   conta como offline. Sair do sistema tira do chat na hora.
-- **Só se envia com o outro lado online:** o médico, com algum atendente da unidade online; o
-  atendente, com o médico online. Fora disso, o campo de mensagem fica bloqueado com o aviso.
+- **Só se envia com o outro lado online.** Se o atendente da conversa saiu, o médico volta à
+  lista e escolhe outro. Fora disso, o campo de mensagem fica bloqueado com o aviso.
 - **Mensagens duram 7 dias:** as mais antigas deixam de aparecer e são apagadas.
 - As mensagens chegam na hora pelo Pusher (o mesmo da agenda). Se o Pusher falhar, a conversa
   se atualiza sozinha a cada 25 s.

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Mensagem do chat entre um médico e a recepção da unidade dele.
+ * Mensagem do chat particular entre um médico e um atendente da unidade dele.
  */
 class ChatMessage extends Model
 {
@@ -20,6 +20,7 @@ class ChatMessage extends Model
     protected $fillable = [
         'unit_address_id',
         'doctor_id',
+        'employee_id',
         'sender',
         'sender_user_id',
         'body',

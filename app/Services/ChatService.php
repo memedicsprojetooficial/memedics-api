@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\ChatPresence;
 use App\Models\Doctor;
-use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -51,10 +50,44 @@ class ChatService
 
     public function receptionOnline(int $unitId): bool
     {
+        return $this->attendantUsers($unitId)->whereIn('id', $this->onlineUserIds())->exists();
+    }
+
+    /**
+     * Usuários dos atendentes de uma unidade (profile_id = id do funcionário).
+     */
+    public function attendantUsers(int $unitId): Builder
+    {
+        return User::where('type', 'employee')
+            ->whereIn('profile_id', DB::table('employee_unit_address')->where('unit_address_id', $unitId)->select('employee_id'));
+    }
+
+    public function isAttendantOf(int $employeeId, int $unitId): bool
+    {
+        return DB::table('employee_unit_address')
+            ->where('employee_id', $employeeId)
+            ->where('unit_address_id', $unitId)
+            ->exists();
+    }
+
+    public function employeeOnline(int $employeeId): bool
+    {
+        return User::where('type', 'employee')
+            ->where('profile_id', $employeeId)
+            ->whereIn('id', $this->onlineUserIds())
+            ->exists();
+    }
+
+    /**
+     * @param int[] $employeeIds
+     */
+    public function onlineEmployeeIds(iterable $employeeIds): Collection
+    {
         return User::where('type', 'employee')
             ->whereIn('id', $this->onlineUserIds())
-            ->whereIn('profile_id', DB::table('employee_unit_address')->where('unit_address_id', $unitId)->select('employee_id'))
-            ->exists();
+            ->whereIn('profile_id', collect($employeeIds)->all())
+            ->pluck('profile_id')
+            ->map(fn ($id) => (int) $id);
     }
 
     public function doctorOnline(int $doctorId): bool
