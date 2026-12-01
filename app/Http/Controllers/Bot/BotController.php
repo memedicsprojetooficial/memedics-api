@@ -384,11 +384,19 @@ class BotController extends Controller
     // Agendamentos do paciente
     // -------------------------------------------------------------------------
 
-    public function patientAppointments(Patient $patient): JsonResponse
+    public function patientAppointments(Request $request, Patient $patient): JsonResponse
     {
+        $request->validate([
+            // Dias passados a incluir. O bot pede 1 para enxergar a consulta de ontem e
+            // poder abrir o CSAT; sem isso a rota só devolve de hoje para frente.
+            'include_past_days' => ['nullable', 'integer', 'min:0', 'max:7'],
+        ]);
+
+        $from = today(self::TIMEZONE)->subDays((int) $request->query('include_past_days', 0));
+
         $appointments = $patient->appointments()
             ->with(['event.doctor.user:id,name,type,profile_id', 'event'])
-            ->whereHas('event', fn($q) => $q->whereDate('date', '>=', today()))
+            ->whereHas('event', fn($q) => $q->whereDate('date', '>=', $from))
             ->orderBy(
                 Event::select('date')->whereColumn('event_id', 'appointments.id')->whereColumn('type', 'App\\Models\\Appointment')->limit(1)
             )
