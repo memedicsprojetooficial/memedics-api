@@ -17,6 +17,18 @@ use Illuminate\Validation\Rule;
 
 class PatientController extends Controller
 {
+    // Contato de emergência: nome e telefone (só dígitos, com DDD) andam juntos; os dois vazios excluem o contato.
+    private const EMERGENCY_CONTACT_RULES = [
+        'emergency_contact_name' => ['sometimes', 'nullable', 'string', 'max:255', 'required_with:emergency_contact_phone'],
+        'emergency_contact_phone' => ['sometimes', 'nullable', 'string', 'regex:/^\d{10,11}$/', 'required_with:emergency_contact_name'],
+    ];
+
+    private const EMERGENCY_CONTACT_MESSAGES = [
+        'emergency_contact_name.required_with' => 'Informe o nome do contato de emergência.',
+        'emergency_contact_phone.required_with' => 'Informe o telefone do contato de emergência.',
+        'emergency_contact_phone.regex' => 'Telefone do contato de emergência inválido. Informe DDD e número.',
+    ];
+
     /**
      * @param Request $request
      * @return AnonymousResourceCollection
@@ -82,9 +94,9 @@ class PatientController extends Controller
             'phone2' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'string', 'max:255', 'email'],
             'plan_id' => ['nullable', 'exists:plans,id'],
-        ], [
+        ] + self::EMERGENCY_CONTACT_RULES, [
             'document.unique' => 'Este CPF/CNPJ já está cadastrado para outro paciente.',
-        ]);
+        ] + self::EMERGENCY_CONTACT_MESSAGES);
 
         $patient = Patient::create($input);
 
@@ -131,9 +143,9 @@ class PatientController extends Controller
             'phone2' => ['sometimes', 'nullable', 'string', 'max:255'],
             'email' => ['sometimes', 'nullable', 'string', 'max:255', 'email'],
             'plan_id' => ['sometimes', 'nullable', 'exists:plans,id'],
-        ], [
+        ] + self::EMERGENCY_CONTACT_RULES, [
             'document.unique' => 'Este CPF/CNPJ já está cadastrado para outro paciente.',
-        ]);
+        ] + self::EMERGENCY_CONTACT_MESSAGES);
 
         $patient->update($input);
 
