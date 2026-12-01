@@ -9,8 +9,10 @@ use Illuminate\Database\Eloquent\Model;
  */
 class ChatPresence extends Model
 {
-    // O painel manda sinal a cada 25 s; sem sinal por mais que isso, o usuário está offline.
-    public const ONLINE_SECONDS = 60;
+    // O painel manda sinal a cada 25 s, mas Chrome/Edge seguram timers de aba em segundo plano
+    // em uma vez por minuto. Com folga para isso (e para a requisição), sem sinal por mais que
+    // isso o usuário está offline. Com 60 s a presença piscava online/offline.
+    public const ONLINE_SECONDS = 150;
 
     protected $primaryKey = 'user_id';
     public $incrementing = false;

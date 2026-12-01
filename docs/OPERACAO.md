@@ -252,8 +252,12 @@ outros atendentes da mesma unidade. O botão do chat fica no canto inferior dire
 - **Unidade do atendente:** em **Funcionários → editar**, marque as unidades em que ele atende.
   Pode marcar duas para cobrir uma falta. Atendente sem unidade não vê o chat.
 - **Na lista** aparece quem está online ou conversou com você nos últimos 7 dias.
-- **Online = painel aberto.** O painel avisa a API a cada 25 s; sem aviso por 60 s, a pessoa
-  conta como offline. Sair do sistema tira do chat na hora.
+- **Online = painel aberto.** O painel avisa a API a cada 25 s; sem aviso por 2,5 minutos, a
+  pessoa conta como offline. Sair do sistema tira do chat na hora. Fechar a aba sem sair leva
+  até 2,5 minutos para aparecer como offline. Aba em segundo plano continua online, mas o Edge
+  e o Chrome podem "suspender" abas paradas há muito tempo (abas em suspensão / economia de
+  memória). Para quem usa o chat o dia todo, adicione o site do painel às exceções ("Nunca
+  suspender este site") nas configurações do navegador.
 - **Só se envia com o outro lado online.** Se o atendente da conversa saiu, o médico volta à
   lista e escolhe outro. Fora disso, o campo de mensagem fica bloqueado com o aviso.
 - **Mensagens duram 7 dias:** as mais antigas deixam de aparecer e são apagadas.
