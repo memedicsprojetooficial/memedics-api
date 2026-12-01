@@ -26,6 +26,12 @@ class AppointmentConfirmationService
 
     private const TIMEZONE = 'America/Sao_Paulo';
 
+    /**
+     * Nome do plano particular em `plans`. O valor da consulta fica no pivô `doctor_plan`,
+     * por médico, então é de lá que sai o preço mostrado ao paciente.
+     */
+    private const PRIVATE_PLAN = 'Particular';
+
     public function __construct(private readonly WahaService $waha)
     {
     }
@@ -181,6 +187,7 @@ class AppointmentConfirmationService
             . "Data: {$date}\n"
             . "Horário: {$time}\n"
             . "Médico(a): {$doctorName}\n"
+            . $this->privateValueLine($appointment)
             . $this->unitLines($appointment)
             . "\nPara confirmar ou cancelar, acesse o link abaixo:\n{$url}";
     }
@@ -203,6 +210,25 @@ class AppointmentConfirmationService
     private function firstName(Appointment $appointment): string
     {
         return explode(' ', trim($appointment->patient->name))[0];
+    }
+
+    /**
+     * Valor da consulta, exibido só quando o médico atende particular. Médico que atende
+     * apenas convênio não tem o plano e a linha some; valor não cadastrado também omite.
+     */
+    private function privateValueLine(Appointment $appointment): string
+    {
+        $doctor = $appointment->event->doctor;
+        $plan = $doctor?->plans->firstWhere('name', self::PRIVATE_PLAN);
+        $value = $plan?->pivot?->consultation_value;
+
+        if (!is_numeric($value)) {
+            return '';
+        }
+
+        $formatted = number_format((float) $value, 2, ',', '.');
+
+        return "Valor da consulta: R$ {$formatted}\n";
     }
 
     /**
