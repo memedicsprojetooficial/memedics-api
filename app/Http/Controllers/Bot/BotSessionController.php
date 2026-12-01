@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\WhatsappSession;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class BotSessionController extends Controller
 {
@@ -16,10 +17,28 @@ class BotSessionController extends Controller
     {
         $session = WhatsappSession::firstOrCreate(
             ['phone' => $this->normalize($phone)],
-            ['step' => 'idle', 'mode' => 'bot', 'data' => [], 'history' => []]
+            ['step' => 'idle', 'mode' => WhatsappSession::MODE_BOT, 'data' => [], 'history' => []]
         );
 
-        return response()->json($session);
+        return response()->json($this->expireHumanMode($session));
+    }
+
+    /**
+     * Devolve a conversa ao bot quando o prazo com o atendente venceu. Feito na leitura,
+     * sem job: é o n8n consultando a sessão a cada mensagem que dispara a volta.
+     */
+    private function expireHumanMode(WhatsappSession $session): WhatsappSession
+    {
+        if ($session->mode !== WhatsappSession::MODE_HUMAN || $session->isInHumanMode()) {
+            return $session;
+        }
+
+        $session->update([
+            'mode'        => WhatsappSession::MODE_BOT,
+            'human_until' => null,
+        ]);
+
+        return $session->fresh();
     }
 
     /**
@@ -36,15 +55,25 @@ class BotSessionController extends Controller
             'history' => ['sometimes', 'array'],
             // quando true, faz merge de 'data' com o existente em vez de substituir
             'merge'   => ['sometimes', 'boolean'],
+            // horas com o atendente; sem isso vale WhatsappSession::HUMAN_MODE_HOURS
+            'human_hours' => ['sometimes', 'integer', 'min:1', 'max:72'],
         ]);
 
         $session = WhatsappSession::firstOrCreate(
             ['phone' => $this->normalize($phone)],
-            ['step' => 'idle', 'mode' => 'bot', 'data' => [], 'history' => []]
+            ['step' => 'idle', 'mode' => WhatsappSession::MODE_BOT, 'data' => [], 'history' => []]
         );
 
         $merge = $input['merge'] ?? false;
-        unset($input['merge']);
+        $humanHours = $input['human_hours'] ?? WhatsappSession::HUMAN_MODE_HOURS;
+        unset($input['merge'], $input['human_hours']);
+
+        // O prazo acompanha a troca de modo: escalar marca quando volta, voltar ao bot limpa.
+        if (isset($input['mode'])) {
+            $input['human_until'] = $input['mode'] === WhatsappSession::MODE_HUMAN
+                ? Carbon::now()->addHours((int) $humanHours)
+                : null;
+        }
 
         if ($merge && isset($input['data'])) {
             $input['data'] = array_merge($session->data ?? [], $input['data']);
@@ -68,10 +97,11 @@ class BotSessionController extends Controller
 
         if ($session) {
             $session->update([
-                'step'    => 'idle',
-                'mode'    => 'bot',
-                'data'    => [],
-                'history' => [],
+                'step'        => 'idle',
+                'mode'        => WhatsappSession::MODE_BOT,
+                'human_until' => null,
+                'data'        => [],
+                'history'     => [],
             ]);
         }
 
