@@ -77,6 +77,8 @@ class BotController extends Controller
             'unit_address_id'     => $unit->id,
             'bot_paused'          => $unit->isBotPaused(),
             'bot_paused_until'    => $unit->isBotPaused() ? $unit->bot_paused_until : null,
+            'bot_test_mode'       => $unit->isBotInTestMode(),
+            'bot_test_phones'     => $unit->botTestPhones(),
             'unit_name'           => $unit->unit_name,
             'address'             => $unit->fullAddress(),
             'business_hours'      => $unit->businessHoursPayload(),

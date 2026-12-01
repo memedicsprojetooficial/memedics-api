@@ -245,6 +245,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::post  ('/units/{unit}/bot/pause',  [UnitBotController::class, 'pause']);
         Route::post  ('/units/{unit}/bot/resume', [UnitBotController::class, 'resume']);
+
+        // Modo de teste: o bot responde só aos números informados.
+        Route::post  ('/units/{unit}/bot/test-mode', [UnitBotController::class, 'startTestMode']);
+        Route::delete('/units/{unit}/bot/test-mode', [UnitBotController::class, 'stopTestMode']);
     });
 
     Route::post('medical-reports', [MedicalReportController::class, 'store']);

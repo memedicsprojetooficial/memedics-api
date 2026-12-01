@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\PhoneNumber;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -30,6 +31,7 @@ class UnitAddress extends Model
         'waha_session_name',
         'bot_paused',
         'bot_paused_until',
+        'bot_test_phones',
     ];
 
     protected $casts = [
@@ -163,6 +165,31 @@ class UnitAddress extends Model
         [$hour, $minute] = array_pad(explode(':', $time), 2, '00');
 
         return ((int) $hour) * 60 + (int) $minute;
+    }
+
+    /**
+     * Números do modo de teste, em 55DDD+número. Lista vazia = bot atende todo mundo.
+     */
+    public function botTestPhones(): array
+    {
+        if (blank($this->bot_test_phones)) {
+            return [];
+        }
+
+        $phones = array_map(
+            fn (string $phone) => PhoneNumber::forWhatsapp($phone),
+            explode(',', $this->bot_test_phones)
+        );
+
+        return array_values(array_unique(array_filter($phones)));
+    }
+
+    /**
+     * Com o modo de teste ligado, o bot só responde aos números cadastrados.
+     */
+    public function isBotInTestMode(): bool
+    {
+        return $this->botTestPhones() !== [];
     }
 
     public function company(): BelongsTo

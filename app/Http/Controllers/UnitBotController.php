@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\UnitAddress;
+use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -37,11 +38,53 @@ class UnitBotController extends Controller
         return $this->state($unit);
     }
 
+    /**
+     * Liga o modo de teste: o bot passa a responder só aos números informados e ignora
+     * os demais pacientes, sem precisar pausar a unidade.
+     */
+    public function startTestMode(Request $request, UnitAddress $unit): JsonResponse
+    {
+        $data = $request->validate([
+            'phones'   => ['required', 'array', 'min:1', 'max:10'],
+            'phones.*' => ['required', 'string'],
+        ]);
+
+        $phones = [];
+
+        foreach ($data['phones'] as $phone) {
+            $whatsapp = PhoneNumber::forWhatsapp($phone);
+
+            if (!PhoneNumber::isComplete($whatsapp)) {
+                return response()->json([
+                    'message' => "Telefone inválido: {$phone}. Informe DDD e número.",
+                ], 422);
+            }
+
+            $phones[] = $whatsapp;
+        }
+
+        $unit->update(['bot_test_phones' => implode(',', array_unique($phones))]);
+
+        return $this->state($unit);
+    }
+
+    /**
+     * Desliga o modo de teste e devolve o bot ao atendimento de todos os pacientes.
+     */
+    public function stopTestMode(UnitAddress $unit): JsonResponse
+    {
+        $unit->update(['bot_test_phones' => null]);
+
+        return $this->state($unit);
+    }
+
     private function state(UnitAddress $unit): JsonResponse
     {
         return response()->json([
             'bot_paused'       => $unit->isBotPaused(),
             'bot_paused_until' => $unit->isBotPaused() ? $unit->bot_paused_until : null,
+            'bot_test_mode'    => $unit->isBotInTestMode(),
+            'bot_test_phones'  => $unit->botTestPhones(),
         ]);
     }
 }
