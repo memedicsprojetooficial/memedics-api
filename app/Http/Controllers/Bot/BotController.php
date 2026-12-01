@@ -65,16 +65,23 @@ class BotController extends Controller
      */
     public function unitBySession(string $session): JsonResponse
     {
-        $unit = UnitAddress::where('waha_session_name', $session)->first();
+        $unit = UnitAddress::with('businessHours')->where('waha_session_name', $session)->first();
 
         if (!$unit) {
             return response()->json(['message' => 'Nenhuma unidade vinculada a esta sessão.'], 404);
         }
 
+        // Endereço e horário vão na resposta para o bot não ter esses dados fixos no prompt:
+        // a unidade é a fonte única, e o n8n só repassa o que vem daqui.
         return response()->json([
-            'unit_address_id'  => $unit->id,
-            'bot_paused'       => $unit->isBotPaused(),
-            'bot_paused_until' => $unit->isBotPaused() ? $unit->bot_paused_until : null,
+            'unit_address_id'     => $unit->id,
+            'bot_paused'          => $unit->isBotPaused(),
+            'bot_paused_until'    => $unit->isBotPaused() ? $unit->bot_paused_until : null,
+            'unit_name'           => $unit->unit_name,
+            'address'             => $unit->fullAddress(),
+            'business_hours'      => $unit->businessHoursPayload(),
+            'business_hours_text' => $unit->businessHoursText(),
+            'open_now'            => $unit->isOpenAt(Carbon::now(self::TIMEZONE)),
         ]);
     }
 
