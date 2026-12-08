@@ -213,14 +213,23 @@ class AppointmentConfirmationService
     }
 
     /**
-     * Valor da consulta, exibido só quando o médico atende particular. Médico que atende
-     * apenas convênio não tem o plano e a linha some; valor não cadastrado também omite.
+     * Valor da consulta, exibido só quando o médico atende exclusivamente particular. Se ele
+     * também atende convênio, a linha some: o paciente de plano lia só o preço e concluía que
+     * o médico não aceitava o convênio dele. Valor não cadastrado também omite.
      */
     private function privateValueLine(Appointment $appointment): string
     {
-        $doctor = $appointment->event->doctor;
-        $plan = $doctor?->plans->firstWhere('name', self::PRIVATE_PLAN);
-        $value = $plan?->pivot?->consultation_value;
+        $plans = $appointment->event->doctor?->plans;
+
+        if ($plans === null || $plans->isEmpty()) {
+            return '';
+        }
+
+        if ($plans->contains(fn ($plan) => $plan->name !== self::PRIVATE_PLAN)) {
+            return '';
+        }
+
+        $value = $plans->firstWhere('name', self::PRIVATE_PLAN)?->pivot?->consultation_value;
 
         if (!is_numeric($value)) {
             return '';
